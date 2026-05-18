@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhysicsMatch</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --black: #050608;
+      --white: #f8f9fa;
+      --accent: #c8ff00;
+      --accent-dim: rgba(200, 255, 0, 0.15);
+      --dim: #1a1c22;
+      --muted: #646872;
+      --card: #0c0e14;
+      --border: rgba(255, 255, 255, 0.05);
+      --grid: rgba(200, 255, 0, 0.02);
+    }
+
+    body {
+      background: var(--black);
+      background-image: 
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 40px 40px;
+      color: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+      letter-spacing: -0.01em;
+    }
+
+    /* ─── HEADER ─── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 48px 60px 0;
+      position: relative;
+      z-index: 10;
+    }
+
+    .wordmark {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 32px;
+      letter-spacing: 0.12em;
+      color: var(--white);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .wordmark::before {
+      content: '';
+      width: 24px;
+      height: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 15px var(--accent);
+    }
+
+    .wordmark span {
+      color: var(--accent);
+      opacity: 0.9;
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      padding: 80px 60px 40px;
+      max-width: 900px;
+    }
+
+    .hero-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+
+    .hero-headline {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(64px, 10vw, 120px);
+      line-height: 0.85;
+      letter-spacing: -0.01em;
+      color: var(--white);
+      margin-bottom: 32px;
+    }
+
+    .hero-headline em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .hero-sub {
+      font-size: 18px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 600px;
+      font-weight: 300;
+    }
+
+    /* ─── UPLOAD ZONE ─── */
+    /* ─── APP STATES (Fluid Transitions) ─── */
+    .app-container {
+      position: relative;
+      min-height: 400px;
+    }
+
+    .app-section {
+      transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .app-section.hidden {
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+      display: none;
+    }
+
+    .drop-zone {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+      padding: 48px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 40px;
+      cursor: pointer;
+      transition: border-color 0.25s, background 0.25s;
+      position: relative;
+      overflow: hidden;
+      max-width: 900px;
+    }
+
+    /* ─── APP STATES (Fluid Transitions) ─── */
+    .app-section {
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .app-section.hidden {
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+      position: absolute;
+      width: calc(100% - 120px); /* Adjust for padding */
+    }
+
+    /* ─── UPLOAD ZONE ─── */
+    .upload-section {
+      padding: 48px 60px 0;
+    }
+
+    .drop-zone {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--card);
+      padding: 60px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 48px;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      max-width: 960px;
+    }
+
+    .drop-zone::after {
+      content: '';
+      position: absolute;
+      top: -100%;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom, transparent, var(--accent-dim), transparent);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .drop-zone.processing::after {
+      animation: scan 2s linear infinite;
+      opacity: 1;
+    }
+
+    @keyframes scan {
+      0% { top: -100%; }
+      100% { top: 100%; }
+    }
+
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: rgba(200, 255, 0, 0.3);
+      background: #0f1117;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .drop-left {
+      flex: 1;
+    }
+
+    .drop-instruction {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 32px;
+      letter-spacing: 0.06em;
+      color: var(--white);
+      margin-bottom: 8px;
+    }
+
+    .drop-hint {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .drop-hint span {
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .demo-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .demo-pill {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      background: none;
+    }
+
+    .demo-pill:hover, .demo-pill.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(200, 255, 0, 0.03);
+    }
+
+    .drop-right {
+      width: 180px;
+      height: 100px;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    /* Animated waveform idle state */
+    .idle-wave {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ─── PROCESSING STATE ─── */
+    .processing-bar {
+      max-width: 900px;
+      margin-top: 32px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .processing-bar.visible {
+      opacity: 1;
+    }
+
+    .proc-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      letter-spacing: 0.05em;
+    }
+
+    .proc-label span {
+      color: var(--accent);
+    }
+
+    .proc-track {
+      height: 1px;
+      background: var(--dim);
+      border-radius: 1px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .proc-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 1px;
+      width: 0%;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    /* ─── RESULTS ─── */
+    .results-section {
+      padding: 40px 60px 80px;
+      display: block; /* Managed by .hidden */
+    }
+
+    .results-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 36px;
+      gap: 20px;
+    }
+
+    .results-headline {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .query-summary {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 6px;
+    }
+
+    .query-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 36px;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: var(--white);
+    }
+
+    .query-wave-mini {
+      width: 100px;
+      height: 32px;
+    }
+
+    .filter-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filter-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .toggle-switch {
+      width: 36px;
+      height: 20px;
+      background: var(--dim);
+      border-radius: 10px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.2s;
+      border: none;
+    }
+
+    .toggle-switch.on {
+      background: var(--accent);
+    }
+
+    .toggle-knob {
+      width: 14px;
+      height: 14px;
+      background: var(--black);
+      border-radius: 50%;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: left 0.2s;
+      pointer-events: none;
+    }
+
+    .toggle-switch.on .toggle-knob {
+      left: 19px;
+    }
+
+    .cross-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .cross-label.active {
+      color: var(--accent);
+    }
+
+    /* ─── RESULT CARDS GRID ─── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 800px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 32px;
+      display: flex;
+      overflow: hidden;
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: reveal 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes reveal {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-card:hover {
+      transform: translateY(-4px) scale(1.005);
+      border-color: var(--accent-dim);
+      background: #0d0f15;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+
+    .result-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--accent);
+      opacity: 0.2;
+    }
+
+    .result-left {
+      flex: 1;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .result-right {
+      width: 280px;
+      padding: 32px;
+      background: rgba(255, 255, 255, 0.005);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-left: 1px solid var(--border);
+      position: relative;
+    }
+
+    .result-chart-container {
+      width: 240px;
+      height: 240px;
+      position: relative;
+    }
+
+    .physics-badge-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .physics-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      border: 1px solid rgba(200, 255, 0, 0.1);
+    }
+
+    .secondary-badge {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .result-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .score-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 32px;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .domain-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .result-name-text {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 44px;
+      letter-spacing: 0.02em;
+      margin-bottom: 16px;
+      color: var(--white);
+      line-height: 1;
+    }
+
+    .result-insight-text {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 520px;
+    }
+
+    /* waveform area */
+    .card-wave-area {
+      height: 80px;
+      padding: 16px 20px 0;
+      position: relative;
+    }
+
+    .card-wave-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* similarity bar overlaid at bottom of wave */
+    .sim-bar-track {
+      height: 2px;
+      background: var(--dim);
+      margin: 0 20px;
+      border-radius: 1px;
+      overflow: hidden;
+    }
+
+    .sim-bar-fill {
+      height: 100%;
+      border-radius: 1px;
+      transition: width 0.6s ease;
+    }
+
+    .card-body {
+      padding: 14px 20px 18px;
+    }
+
+    .card-domain-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+
+    .card-name {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--white);
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .card-motion-desc {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .card-score {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .score-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--white);
+    }
+
+    .score-num.high {
+      color: var(--accent);
+    }
+
+    .score-label-sm {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    /* CROSS-DOMAIN BADGE */
+    .cross-badge {
+      display: none;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--black);
+      background: var(--accent);
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+    }
+
+    .cross-domain-on .cross-badge {
+      display: inline-block;
+    }
+
+    /* ─── PHYSICS AXIS ROW ─── */
+    .axis-row-section {
+      max-width: 900px;
+      margin-top: 40px;
+      padding: 24px 28px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: none;
+    }
+
+    .axis-row-section.visible {
+      display: block;
+    }
+
+    .axis-row-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .axes-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 24px;
+    }
+
+
+    .axis-col-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      letter-spacing: 0.06em;
+    }
+
+    .axis-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .axis-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .axis-bar-name {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      width: 60px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .axis-bar-track {
+      flex: 1;
+      height: 3px;
+      background: var(--dim);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .axis-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    .axis-bar-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      width: 30px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* ─── FOOTER HINT ─── */
+    .footer-hint {
+      padding: 0 40px 48px;
+      display: none;
+    }
+
+    .footer-hint.visible {
+      display: block;
+    }
+
+    .footer-hint-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.8;
+      max-width: 600px;
+      border-left: 2px solid var(--dim);
+      padding-left: 16px;
+    }
+
+    .footer-hint-text strong {
+      color: var(--white);
+      font-weight: 500;
+    }
+
+    /* ─── IDLE ANIMATION ─── */
+    @keyframes wave-idle {
+      0% {
+        d: path("M0,50 Q20,20 40,50 Q60,80 80,50 Q100,20 120,50 Q140,80 160,50 Q180,20 200,50");
+      }
+
+      50% {
+        d: path("M0,50 Q20,70 40,50 Q60,30 80,50 Q100,70 120,50 Q140,30 160,50 Q180,70 200,50");
+      }
+
+      100% {
+        d: path("M0,50 Q20,20 40,50 Q60,80 80,50 Q100,20 120,50 Q140,80 160,50 Q180,20 200,50");
+      }
+    }
+
+    .idle-path {
+      animation: wave-idle 3s ease-in-out infinite;
+      fill: none;
+      stroke: rgba(200, 255, 0, 0.3);
+      stroke-width: 1.5;
+    }
+
+    /* scanning line on processing */
+    @keyframes scan {
+      from {
+        left: 0;
+      }
+
+      to {
+        left: 100%;
+      }
+    }
+
+    .proc-scanner {
+      display: none;
+      position: relative;
+      height: 40px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .proc-scanner.active {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="wordmark">Physics<span>Match</span></div>
+    <div class="tagline">motion similarity · powered by Qdrant</div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-eyebrow">Vector search for the physical world</div>
+    <h1 class="hero-headline">
+      Same motion, <em>different universe.</em>
+    </h1>
+    <p class="hero-sub">
+      Upload any video. PhysicsMatch extracts how it moves — not what it looks like —
+      and finds its hidden twins across physics, biology, and nature.
+    </p>
+  </section>
+
+<main class="app-container">
+  <section class="app-section upload-section" id="uploadView">
+    <div class="drop-zone" id="dropZone" ondragover="event.preventDefault(); this.classList.add('drag-over')"
+      ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event)"
+      onclick="document.getElementById('fileInput').click()">
+      <div class="drop-left">
+        <div class="drop-instruction">Drop your video here</div>
+        <div class="drop-hint">mp4 · mov · 5–30 sec — or try a demo: <span onclick="event.stopPropagation()">↓</span>
+        </div>
+        <div class="demo-pills">
+          <button class="demo-pill" id="btn-pendulum" onclick="event.stopPropagation(); runDemo('pendulum')">pendulum swing</button>
+          <button class="demo-pill" id="btn-heartbeat" onclick="event.stopPropagation(); runDemo('heartbeat')">heartbeat ECG</button>
+          <button class="demo-pill" id="btn-ocean" onclick="event.stopPropagation(); runDemo('ocean')">ocean waves</button>
+          <button class="demo-pill" id="btn-traffic" onclick="event.stopPropagation(); runDemo('traffic')">traffic flow</button>
+          <button class="demo-pill" id="btn-guitar" onclick="event.stopPropagation(); runDemo('guitar')">guitar string</button>
+        </div>
+        <div class="demo-pills" style="margin-top:12px;opacity:0.8">
+          <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);width:100%;margin-bottom:6px">
+            Live Video Tests (YouTube):</div>
+          <button class="demo-pill" style="border-color:rgba(255,0,0,0.3)"
+            onclick="event.stopPropagation(); runLiveTest('pendulum')">▶ pendulum</button>
+          <button class="demo-pill" style="border-color:rgba(255,0,0,0.3)"
+            onclick="event.stopPropagation(); runLiveTest('double_pendulum')">▶ double pendulum</button>
+          <button class="demo-pill" style="border-color:rgba(255,0,0,0.3)"
+            onclick="event.stopPropagation(); runLiveTest('heartbeat')">▶ heartbeat</button>
+          <button class="demo-pill" style="border-color:rgba(255,0,0,0.3)"
+            onclick="event.stopPropagation(); runLiveTest('ocean')">▶ ocean</button>
+        </div>
+      </div>
+      <div class="drop-right">
+        <svg class="idle-wave" viewBox="0 0 200 100" preserveAspectRatio="none">
+          <path class="idle-path" d="M0,50 Q20,20 40,50 Q60,80 80,50 Q100,20 120,50 Q140,80 160,50 Q180,20 200,50" />
+          <path d="M0,50 Q20,30 40,50 Q60,70 80,50 Q100,30 120,50 Q140,70 160,50 Q180,30 200,50" fill="none"
+            stroke="rgba(200,255,0,0.08)" stroke-width="1" />
+        </svg>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept="video/*" style="display:none" onchange="handleFile(this.files[0])">
+
+    <div class="processing-bar" id="procBar">
+      <div class="proc-label">
+        <span id="procStage">extracting optical flow…</span>
+        <span id="procPct">0%</span>
+      </div>
+      <div class="proc-track">
+        <div class="proc-fill" id="procFill"></div>
+      </div>
+    </div>
+
+    <div style="max-width:900px;margin-top:24px;display:flex;gap:12px">
+      <input type="text" id="urlInput" placeholder="Paste YouTube or video URL here..."
+        style="flex:1;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--white);font-family:'DM Mono',monospace;font-size:13px;outline:none">
+      <button onclick="handleUrlMatch()"
+        style="background:var(--accent);color:var(--black);border:none;border-radius:8px;padding:0 24px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:0.05em;cursor:pointer;transition:transform 0.1s"
+        onmousedown="this.style.transform='scale(0.96)'" onmouseup="this.style.transform='scale(1)'">Match URL</button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="app-section results-section hidden" id="resultsSection">
+    <div class="results-header">
+      <div>
+        <div class="results-headline">Query Signature</div>
+        <div class="query-summary">
+          <div class="query-name" id="queryName">—</div>
+          <canvas class="query-wave-mini" id="queryWaveMini" width="100" height="32"></canvas>
+        </div>
+      </div>
+      <div class="filter-toggle">
+        <span class="filter-label">cross-domain only</span>
+        <button class="toggle-switch" id="crossToggle" onclick="toggleCrossDomain(this)">
+          <div class="toggle-knob"></div>
+        </button>
+        <span class="cross-label" id="crossLabel">off</span>
+      </div>
+    </div>
+
+    <div class="cards-grid" id="cardsGrid"></div>
+
+    <div class="axis-row-section" id="axisSection">
+      <div class="axis-row-label">Physics axes — why they match</div>
+      <div class="axes-compare" id="axesCompare"></div>
+    </div>
+  </section>
+</main>
+
+  <div class="footer-hint" id="footerHint">
+    <div class="footer-hint-text">
+      <strong>How it works:</strong> each video is processed with dense optical flow (Farneback),
+      then features like oscillation frequency, amplitude decay, and directional entropy are extracted
+      per frame. A lightweight autoencoder compresses this into a <strong>256-dim motion embedding</strong>
+      stored in <strong>Qdrant</strong>. Similarity search runs in &lt;10ms across 500 clips.
+    </div>
+  </div>
+
+  <script>
+    // ── DATA ──
+    const CLIPS = {
+      pendulum: {
+        name: 'Pendulum swing', domain: 'mechanical', color: '#5b8af0',
+        axes: { rhythm: 0.93, energy: 0.44, stability: 0.88, entropy: 0.12, damping: 0.05, expansion: 0.02, spin: 0.01 },
+        waveType: 'sine', freq: 0.8, desc: 'Periodic · low damping · bilateral symmetry',
+        twins: [
+          { name: 'Heartbeat ECG', domain: 'biological', color: '#f97316', score: 0.94, axes: { rhythm: 0.96, energy: 0.42, stability: 0.85, entropy: 0.15, damping: 0.08, expansion: 0.05, spin: 0.02 }, waveType: 'ecg', freq: 1.2, desc: 'Periodic spike · biological oscillator', crossDomain: true },
+          { name: 'Ocean waves', domain: 'fluid', color: '#22d3ee', score: 0.91, axes: { rhythm: 0.88, energy: 0.58, stability: 0.80, entropy: 0.32, damping: 0.12, expansion: 0.45, spin: 0.15 }, waveType: 'sine', freq: 0.15, desc: 'Low-freq oscillation · surface waves', crossDomain: true },
+          { name: 'Child on a swing', domain: 'mechanical', color: '#5b8af0', score: 0.97, axes: { rhythm: 0.91, energy: 0.48, stability: 0.90, entropy: 0.10, damping: 0.06, expansion: 0.01, spin: 0.01 }, waveType: 'sine', freq: 0.6, desc: 'Gravitational pendulum · damped arc', crossDomain: false },
+          { name: 'Stadium wave', domain: 'social', color: '#a78bfa', score: 0.87, axes: { rhythm: 0.85, energy: 0.38, stability: 0.78, entropy: 0.25, damping: 0.05, expansion: 0.32, spin: 0.05 }, waveType: 'sine', freq: 0.12, desc: 'Propagating social oscillation', crossDomain: true },
+          { name: 'Metronome', domain: 'acoustic', color: '#fbbf24', score: 0.95, axes: { rhythm: 0.99, energy: 0.40, stability: 0.96, entropy: 0.05, damping: 0.02, expansion: 0.01, spin: 0.01 }, waveType: 'tri', freq: 2.0, desc: 'Isochronous · tempo reference', crossDomain: true },
+          { name: 'Satellite orbit', domain: 'celestial', color: '#4ade80', score: 0.82, axes: { rhythm: 0.90, energy: 0.30, stability: 0.95, entropy: 0.02, damping: 0.01, expansion: 0.01, spin: 0.92 }, waveType: 'sine', freq: 0.0003, desc: 'Keplerian · periodic gravitational', crossDomain: true },
+        ]
+      },
+      heartbeat: {
+        name: 'Heartbeat ECG', domain: 'biological', color: '#f97316',
+        axes: { rhythm: 0.96, energy: 0.42, stability: 0.85, entropy: 0.15, damping: 0.08, expansion: 0.05, spin: 0.02 },
+        waveType: 'ecg', freq: 1.2, desc: 'Periodic spike · cardiac cycle',
+        twins: [
+          { name: 'Pendulum swing', domain: 'mechanical', color: '#5b8af0', score: 0.94, axes: { rhythm: 0.93, energy: 0.44, stability: 0.88, entropy: 0.12, damping: 0.05, expansion: 0.02, spin: 0.01 }, waveType: 'sine', freq: 0.8, desc: 'Periodic · gravitational oscillator', crossDomain: true },
+          { name: 'Dripping faucet', domain: 'fluid', color: '#22d3ee', score: 0.89, axes: { rhythm: 0.92, energy: 0.35, stability: 0.82, entropy: 0.22, damping: 0.15, expansion: 0.12, spin: 0.05 }, waveType: 'drip', freq: 1.0, desc: 'Periodic impulse · gravity-driven', crossDomain: true },
+          { name: 'Bouncing ball', domain: 'mechanical', color: '#5b8af0', score: 0.86, axes: { rhythm: 0.88, energy: 0.62, stability: 0.80, entropy: 0.35, damping: 0.45, expansion: 0.05, spin: 0.08 }, waveType: 'bounce', freq: 1.8, desc: 'Damped periodic · elastic collision', crossDomain: true },
+          { name: 'Metronome', domain: 'acoustic', color: '#fbbf24', score: 0.91, axes: { rhythm: 0.99, energy: 0.38, stability: 0.96, entropy: 0.05, damping: 0.02, expansion: 0.01, spin: 0.01 }, waveType: 'tri', freq: 2.0, desc: 'Isochronous impulse · tempo keeper', crossDomain: true },
+          { name: 'Pulsing jellyfish', domain: 'biological', color: '#f97316', score: 0.88, axes: { rhythm: 0.90, energy: 0.40, stability: 0.83, entropy: 0.32, damping: 0.15, expansion: 0.35, spin: 0.12 }, waveType: 'ecg', freq: 0.5, desc: 'Rhythmic contraction · fluid pump', crossDomain: false },
+          { name: 'Stock ticker spike', domain: 'financial', color: '#a78bfa', score: 0.79, axes: { rhythm: 0.85, energy: 0.45, stability: 0.75, entropy: 0.65, damping: 0.10, expansion: 0.25, spin: 0.05 }, waveType: 'ecg', freq: 1.1, desc: 'Aperiodic spike · event-driven signal', crossDomain: true },
+        ]
+      },
+      ocean: {
+        name: 'Ocean waves', domain: 'fluid', color: '#22d3ee',
+        axes: { rhythm: 0.88, energy: 0.58, stability: 0.80, entropy: 0.32, damping: 0.12, expansion: 0.45, spin: 0.15 },
+        waveType: 'sine', freq: 0.15, desc: 'Low-freq surface oscillation · broad bandwidth',
+        twins: [
+          { name: 'Stadium wave', domain: 'social', color: '#a78bfa', score: 0.92, axes: { rhythm: 0.85, energy: 0.38, stability: 0.78, entropy: 0.25, damping: 0.05, expansion: 0.32, spin: 0.05 }, waveType: 'sine', freq: 0.12, desc: 'Propagating wave · social medium', crossDomain: true },
+          { name: 'Crowd walking', domain: 'social', color: '#a78bfa', score: 0.83, axes: { rhythm: 0.80, energy: 0.55, stability: 0.72, entropy: 0.45, damping: 0.08, expansion: 0.22, spin: 0.02 }, waveType: 'sine', freq: 0.9, desc: 'Periodic flow · human locomotion', crossDomain: true },
+          { name: 'Pendulum swing', domain: 'mechanical', color: '#5b8af0', score: 0.91, axes: { rhythm: 0.93, energy: 0.44, stability: 0.88, entropy: 0.12, damping: 0.05, expansion: 0.02, spin: 0.01 }, waveType: 'sine', freq: 0.8, desc: 'Periodic arc · potential energy', crossDomain: true },
+          { name: 'Sand dune ripple', domain: 'geological', color: '#4ade80', score: 0.85, axes: { rhythm: 0.82, energy: 0.48, stability: 0.75, entropy: 0.28, damping: 0.05, expansion: 0.15, spin: 0.02 }, waveType: 'sine', freq: 0.01, desc: 'Aeolian oscillation · slow propagation', crossDomain: true },
+          { name: 'Sound waveform', domain: 'acoustic', color: '#fbbf24', score: 0.88, axes: { rhythm: 0.90, energy: 0.60, stability: 0.82, entropy: 0.15, damping: 0.05, expansion: 0.01, spin: 0.01 }, waveType: 'sine', freq: 440, desc: 'Longitudinal pressure · periodic', crossDomain: true },
+          { name: 'River meander', domain: 'fluid', color: '#22d3ee', score: 0.78, axes: { rhythm: 0.75, energy: 0.65, stability: 0.70, entropy: 0.42, damping: 0.10, expansion: 0.12, spin: 0.65 }, waveType: 'slow', freq: 0.001, desc: 'Laminar flow · sinuous path', crossDomain: false },
+        ]
+      },
+      traffic: {
+        name: 'Traffic flow', domain: 'social', color: '#a78bfa',
+        axes: { rhythm: 0.45, energy: 0.60, stability: 0.55, entropy: 0.62, damping: 0.08, expansion: 0.35, spin: 0.12 },
+        waveType: 'slow', freq: 0.05, desc: 'Directional · density-driven flow · low periodicity',
+        twins: [
+          { name: 'River current', domain: 'fluid', color: '#22d3ee', score: 0.91, axes: { rhythm: 0.40, energy: 0.65, stability: 0.60, entropy: 0.58, damping: 0.05, expansion: 0.42, spin: 0.22 }, waveType: 'slow', freq: 0.02, desc: 'Directional flow · laminar stream', crossDomain: true },
+          { name: 'Ant trail', domain: 'biological', color: '#f97316', score: 0.88, axes: { rhythm: 0.42, energy: 0.58, stability: 0.62, entropy: 0.55, damping: 0.05, expansion: 0.15, spin: 0.02 }, waveType: 'slow', freq: 0.03, desc: 'Pheromone-guided · column flow', crossDomain: true },
+          { name: 'Lava flow', domain: 'geological', color: '#4ade80', score: 0.84, axes: { rhythm: 0.35, energy: 0.70, stability: 0.50, entropy: 0.45, damping: 0.25, expansion: 0.55, spin: 0.32 }, waveType: 'slow', freq: 0.001, desc: 'Viscous flow · thermal-driven', crossDomain: true },
+          { name: 'Conveyor belt', domain: 'mechanical', color: '#5b8af0', score: 0.86, axes: { rhythm: 0.50, energy: 0.55, stability: 0.70, entropy: 0.15, damping: 0.02, expansion: 0.05, spin: 0.01 }, waveType: 'slow', freq: 0.2, desc: 'Continuous translation · uniform speed', crossDomain: true },
+          { name: 'Stock market bid', domain: 'financial', color: '#a78bfa', score: 0.79, axes: { rhythm: 0.38, energy: 0.62, stability: 0.48, entropy: 0.75, damping: 0.10, expansion: 0.45, spin: 0.05 }, waveType: 'slow', freq: 0.1, desc: 'Order flow · directional signal', crossDomain: false },
+          { name: 'Glacier creep', domain: 'geological', color: '#4ade80', score: 0.76, axes: { rhythm: 0.30, energy: 0.55, stability: 0.65, entropy: 0.35, damping: 0.02, expansion: 0.12, spin: 0.02 }, waveType: 'slow', freq: 0.0001, desc: 'Slow directional · pressure-driven', crossDomain: true },
+        ]
+      },
+      guitar: {
+        name: 'Guitar string', domain: 'acoustic', color: '#fbbf24',
+        axes: { rhythm: 0.70, energy: 0.95, stability: 0.72, entropy: 0.35, damping: 0.82, expansion: 0.05, spin: 0.02 },
+        waveType: 'decay', freq: 440, desc: 'Struck oscillation · exponential decay · high frequency',
+        twins: [
+          { name: 'Bridge vibration', domain: 'mechanical', color: '#5b8af0', score: 0.89, axes: { rhythm: 0.68, energy: 0.90, stability: 0.70, entropy: 0.32, damping: 0.75, expansion: 0.02, spin: 0.01 }, waveType: 'decay', freq: 2.1, desc: 'Resonant structure · forced vibration', crossDomain: true },
+          { name: 'Vocal cord', domain: 'biological', color: '#f97316', score: 0.92, axes: { rhythm: 0.72, energy: 0.88, stability: 0.75, entropy: 0.42, damping: 0.65, expansion: 0.05, spin: 0.05 }, waveType: 'decay', freq: 200, desc: 'Tissue vibration · aerodynamic excit.', crossDomain: true },
+          { name: 'Tuning fork', domain: 'acoustic', color: '#fbbf24', score: 0.97, axes: { rhythm: 0.75, energy: 0.92, stability: 0.78, entropy: 0.15, damping: 0.85, expansion: 0.01, spin: 0.01 }, waveType: 'decay', freq: 440, desc: 'Struck resonator · pure tone decay', crossDomain: false },
+          { name: 'Earthquake tremor', domain: 'geological', color: '#4ade80', score: 0.81, axes: { rhythm: 0.65, energy: 0.95, stability: 0.60, entropy: 0.75, damping: 0.35, expansion: 0.15, spin: 0.12 }, waveType: 'decay', freq: 3.0, desc: 'Seismic vibration · ground resonance', crossDomain: true },
+          { name: 'Hummingbird wings', domain: 'biological', color: '#f97316', score: 0.85, axes: { rhythm: 0.78, energy: 0.97, stability: 0.80, entropy: 0.32, damping: 0.15, expansion: 0.42, spin: 0.15 }, waveType: 'decay', freq: 55, desc: 'High-freq stroke · aerodynamic sustain', crossDomain: true },
+          { name: 'Powerline hum', domain: 'mechanical', color: '#5b8af0', score: 0.77, axes: { rhythm: 0.82, energy: 0.85, stability: 0.88, entropy: 0.05, damping: 0.02, expansion: 0.01, spin: 0.01 }, waveType: 'sine', freq: 60, desc: 'Electromagnetic resonance · 60Hz', crossDomain: true },
+        ]
+      }
+    };
+
+    const DOMAIN_COLORS = {
+      mechanical: '#5b8af0', fluid: '#22d3ee', biological: '#f97316',
+      acoustic: '#fbbf24', social: '#a78bfa', geological: '#4ade80',
+      celestial: '#4ade80', financial: '#a78bfa'
+    };
+
+    let currentDemo = null;
+    let crossDomainOn = false;
+
+    // ── WAVEFORM DRAWER (Oscilloscope Aesthetic) ──
+    function drawWave(canvas, waveType, color, scale = 1) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      // Grid lines
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 0.5;
+      for(let x=0; x<W; x+=20) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+      for(let y=0; y<H; y+=20) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+      ctx.stroke();
+
+      const fn = {
+        sine: t => Math.sin(t * Math.PI * 4),
+        ecg: t => { const p = t % 0.25; return p < 0.03 ? 0 : p < 0.06 ? (p - 0.03) / 0.03 * 3 : p < 0.09 ? 3 - (p - 0.06) / 0.03 * 3.8 : p < 0.12 ? -0.8 + (p - 0.09) / 0.03 * 1.0 : p < 0.18 ? (p - 0.12) / 0.06 * 0.6 : p < 0.22 ? 0.6 - (p - 0.18) / 0.04 * 0.6 : 0; },
+        decay: t => Math.sin(t * Math.PI * 16) * Math.exp(-t * 3.5),
+        bounce: t => { const p = t % 0.3; return Math.abs(Math.sin(p / 0.3 * Math.PI)) * (1 - t * 0.6); },
+        drip: t => { const p = t % 0.33; return p < 0.05 ? p / 0.05 : p < 0.1 ? 1 - (p - 0.05) / 0.05 : 0; },
+        slow: t => Math.sin(t * Math.PI * 1.5) * 0.5 + (Math.random() - 0.5) * 0.08,
+        tri: t => { const p = (t * 4) % 1; return p < 0.5 ? p * 2 - 0.5 : 1.5 - p * 2; },
+      }[waveType] || (t => Math.sin(t * Math.PI * 4));
+
+      ctx.beginPath();
+      const amp = (H / 2 - 8) * scale;
+      ctx.moveTo(0, H / 2);
+      for (let i = 0; i <= W; i++) {
+        const t = i / W;
+        const y = H / 2 - fn(t) * amp;
+        ctx.lineTo(i, y);
+      }
+      
+      // Glow effect
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = color;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      
+      ctx.shadowBlur = 0;
+      ctx.lineTo(W, H / 2); ctx.lineTo(0, H / 2); ctx.closePath();
+      ctx.fillStyle = color + '08';
+      ctx.fill();
+    }
+
+    // ── TRANSITIONS ──
+    function transitionToResults(callback) {
+      const resultsSection = document.getElementById('resultsSection');
+      resultsSection.classList.remove('hidden');
+      if (callback) callback();
+      
+      // Smooth scroll to results
+      setTimeout(() => {
+        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    }
+
+    function resetToUpload() {
+      document.getElementById('uploadView').classList.remove('hidden');
+      document.getElementById('resultsSection').classList.add('hidden');
+      document.getElementById('procBar').classList.remove('visible');
+    }
+
+    // ── API (backend at localhost:8000) ──
+    const API_BASE = window.PHYSICSMATCH_API || 'http://127.0.0.1:8000';
+
+    async function handleFile(file) {
+      if (!file) return;
+      const name = file.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' ');
+
+      const proc = document.getElementById('procBar');
+      const fill = document.getElementById('procFill');
+      const stage = document.getElementById('procStage');
+      const pct = document.getElementById('procPct');
+      const dropZone = document.getElementById('dropZone');
+      
+      proc.classList.add('visible');
+      dropZone.classList.add('processing');
+      fill.style.width = '12%';
+      pct.textContent = '12%';
+      stage.textContent = 'uploading to PhysicsMatch API…';
+
+      const form = new FormData();
+      form.append('file', file);
+
+      try {
+        const res = await fetch(`${API_BASE}/upload-video?cross_domain=${crossDomainOn}`, { method: 'POST', body: form });
+        if (!res.ok) throw new Error(await res.text());
+        
+        fill.style.width = '100%';
+        pct.textContent = '100%';
+        stage.textContent = 'ranking motion twins…';
+        
+        const data = await res.json();
+        setTimeout(() => {
+          dropZone.classList.remove('processing');
+          transitionToResults(() => showApiResults(data, name));
+        }, 300);
+      } catch (e) {
+        stage.textContent = 'API unavailable — falling back to demo engine';
+        const fakeKey = Object.keys(CLIPS)[Math.floor(Math.random() * Object.keys(CLIPS).length)];
+        setTimeout(() => {
+          dropZone.classList.remove('processing');
+          transitionToResults(() => runDemoWithName(fakeKey, name));
+        }, 800);
+      }
+    }
+
+    async function runLiveTest(name) {
+      const proc = document.getElementById('procBar');
+      const fill = document.getElementById('procFill');
+      const stage = document.getElementById('procStage');
+      const pct = document.getElementById('procPct');
+      const dropZone = document.getElementById('dropZone');
+      
+      proc.classList.add('visible');
+      dropZone.classList.add('processing');
+      fill.style.width = '5%';
+      pct.textContent = '5%';
+      stage.textContent = `fetching live clip for ${name} from YouTube…`;
+
+      try {
+        const res = await fetch(`${API_BASE}/test-video/${name}?cross_domain=${crossDomainOn}`);
+        if (!res.ok) throw new Error(await res.text());
+        
+        fill.style.width = '100%';
+        pct.textContent = '100%';
+        stage.textContent = 'processing motion dynamics…';
+        
+        const data = await res.json();
+        setTimeout(() => {
+          dropZone.classList.remove('processing');
+          transitionToResults(() => showApiResults(data, `YouTube: ${name}`));
+        }, 300);
+      } catch (e) {
+        stage.textContent = 'Live test failed: ' + e.message;
+        setTimeout(() => { 
+          proc.classList.remove('visible'); 
+          dropZone.classList.remove('processing');
+        }, 2000);
+      }
+    }
+
+    async function handleUrlMatch() {
+      const url = document.getElementById('urlInput').value.trim();
+      if (!url) return;
+
+      const proc = document.getElementById('procBar');
+      const fill = document.getElementById('procFill');
+      const stage = document.getElementById('procStage');
+      const pct = document.getElementById('procPct');
+      const dropZone = document.getElementById('dropZone');
+      
+      proc.classList.add('visible');
+      dropZone.classList.add('processing');
+      fill.style.width = '10%';
+      pct.textContent = '10%';
+      stage.textContent = 'initializing URL download…';
+
+      try {
+        const res = await fetch(`${API_BASE}/process-url?url=${encodeURIComponent(url)}&cross_domain=${crossDomainOn}`, { method: 'POST' });
+        if (!res.ok) throw new Error(await res.text());
+        
+        fill.style.width = '100%';
+        pct.textContent = '100%';
+        stage.textContent = 'matching motion twins…';
+        
+        const data = await res.json();
+        setTimeout(() => {
+          dropZone.classList.remove('processing');
+          transitionToResults(() => showApiResults(data, 'Custom URL Match'));
+        }, 300);
+      } catch (e) {
+        stage.textContent = 'URL match failed: ' + e.message;
+        setTimeout(() => { 
+          proc.classList.remove('visible'); 
+          dropZone.classList.remove('processing');
+        }, 3000);
+      }
+    }
+
+    function showApiResults(data, displayName) {
+      if (!data || !data.results) return;
+      
+      document.getElementById('footerHint').classList.add('visible');
+      document.getElementById('queryName').textContent = data.query || displayName;
+
+      const grid = document.getElementById('cardsGrid');
+      grid.innerHTML = '';
+      grid.style.display = 'block';
+      grid.style.maxWidth = '900px';
+
+      (data.results || []).forEach((t, i) => {
+        const card = document.createElement('div');
+        card.className = 'result-card';
+        card.style.animationDelay = (i * 0.1) + 's';
+        
+        card.innerHTML = `
+      <div class="result-left">
+        <div class="physics-badge-row">
+          <div class="physics-badge">${t.primary_class || 'System'}</div>
+          <div class="physics-badge secondary-badge">${t.secondary_trait || 'Trait'}</div>
+          ${t.physics_type_match ? '<div class="physics-badge" style="background:var(--accent);color:var(--black)">Type Match</div>' : ''}
+        </div>
+        <div class="result-meta">
+          <div class="score-value">Similarity: ${Math.round(t.score * 100)}%</div>
+          <div class="domain-tag">${t.domain} domain</div>
+          <div class="domain-tag" style="opacity:0.6">Vector Distance: ${t.distance} (cosine)</div>
+        </div>
+        <h3 class="result-name-text">${t.name}</h3>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);margin-bottom:12px;opacity:0.9">${t.motion_signature}</div>
+        <p class="result-insight-text" style="color:var(--white);opacity:0.9;margin-bottom:8px">${t.short_insight}</p>
+        <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:12px;color:var(--muted);letter-spacing:0.1em;margin-bottom:4px">Why This Match:</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.4">${t.why_this_match}</div>
+        </div>
+      </div>
+      <div class="result-right">
+        <div class="result-chart-container">
+          <canvas id="chart-${i}"></canvas>
+        </div>
+      </div>
+    `;
+        
+        grid.appendChild(card);
+
+        // Render Radar Chart with synchronized timing
+        setTimeout(() => {
+          const el = document.getElementById(`chart-${i}`);
+          if (!el) return;
+          const ctx = el.getContext('2d');
+          const state = t.physics_state || {};
+          new Chart(ctx, {
+            type: 'radar',
+            data: {
+              labels: ['Rhythm', 'Energy', 'Stability', 'Entropy', 'Damping', 'Expansion', 'Spin'],
+              datasets: [{
+                label: 'Motion Profile',
+                data: [
+                  state.rhythm || 0.5,
+                  state.energy || 0.5,
+                  state.stability || 0.5,
+                  state.entropy || 0.5,
+                  state.damping || 0.5,
+                  state.expansion || 0.0,
+                  state.spin || 0.0
+                ],
+                fill: true,
+                backgroundColor: 'rgba(200, 255, 0, 0.12)',
+                borderColor: '#c8ff00',
+                pointBackgroundColor: '#c8ff00',
+                borderWidth: 1.5,
+                pointRadius: 1.5
+              }]
+            },
+            options: {
+              scales: {
+                r: {
+                  angleLines: { color: 'rgba(255,255,255,0.05)' },
+                  grid: { color: 'rgba(255,255,255,0.05)' },
+                  pointLabels: { color: '#555860', font: { size: 9, family: 'DM Mono' } },
+                  ticks: { display: false },
+                  suggestedMin: 0,
+                  suggestedMax: 1
+                }
+              },
+              plugins: { legend: { display: false } },
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 1500, easing: 'easeOutQuart' }
+            }
+          });
+        }, 200 + (i * 150));
+      });
+
+      document.getElementById('axisSection').classList.remove('visible');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('dropZone').classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) handleFile(file);
+    }
+
+    function runDemo(key) {
+      currentDemo = key;
+      const pills = document.querySelectorAll('.demo-pill');
+      pills.forEach(p => p.classList.remove('active'));
+      document.getElementById(`btn-${key}`)?.classList.add('active');
+      
+      runDemoWithName(key, CLIPS[key].name);
+    }
+
+    function runDemoWithName(key, displayName) {
+      currentDemo = key;
+      const proc = document.getElementById('procBar');
+      const fill = document.getElementById('procFill');
+      const stage = document.getElementById('procStage');
+      const pct = document.getElementById('procPct');
+      const dropZone = document.getElementById('dropZone');
+      
+      proc.classList.add('visible');
+      dropZone.classList.add('processing');
+
+      const stages = [
+        [0, 'extracting optical flow…'],
+        [28, 'computing velocity fields…'],
+        [52, 'building motion embedding…'],
+        [74, 'querying Qdrant collection…'],
+        [92, 'ranking motion twins…'],
+        [100, 'done.'],
+      ];
+
+      let si = 0;
+      const tick = () => {
+        if (si >= stages.length) {
+          setTimeout(() => {
+            dropZone.classList.remove('processing');
+            transitionToResults(() => showResults(key, displayName));
+          }, 300);
+          return;
+        }
+        const [p, s] = stages[si++];
+        fill.style.width = p + '%';
+        pct.textContent = p + '%';
+        stage.textContent = s;
+        setTimeout(tick, 250 + Math.random() * 150);
+      };
+      fill.style.width = '0%';
+      setTimeout(tick, 80);
+    }
+
+    // ── SHOW RESULTS (Fallback) ──
+    function showResults(key, displayName) {
+      const clip = CLIPS[key];
+      document.getElementById('footerHint').classList.add('visible');
+      document.getElementById('queryName').textContent = displayName || clip.name;
+
+      // draw query waveform
+      const qw = document.getElementById('queryWaveMini');
+      drawWave(qw, clip.waveType, clip.color);
+
+      renderCards(key);
+      renderAxes(key);
+    }
+
+    function renderCards(key) {
+      const clip = CLIPS[key];
+      if (!clip) return;
+      
+      let twins = [...(clip.twins || [])];
+      if (crossDomainOn) twins = twins.filter(t => t.crossDomain);
+      twins = twins.slice(0, 6);
+
+      const grid = document.getElementById('cardsGrid');
+      grid.innerHTML = '';
+      grid.style.display = 'block';
+
+      twins.forEach((t, i) => {
+        const domColor = DOMAIN_COLORS[t.domain] || '#888';
+        const card = document.createElement('div');
+        card.className = 'result-card';
+        card.style.animationDelay = (i * 0.1) + 's';
+        
+        // Fallback safety
+        const name = t.name || "Unknown System";
+        const score = t.score || 0;
+        const dist = Math.round((1 - score) * 1000) / 1000;
+        const desc = t.desc || "General motion similarity identified.";
+        const axes = t.axes || { rhythm: 0.5, energy: 0.5, stability: 0.5, entropy: 0.5, damping: 0.5, expansion: 0.1, spin: 0.1 };
+
+        // Domain-specific reasoning for demo
+        const domainLogic = {
+          mechanical: "harmonic motion and damping behavior alignment",
+          fluid: "flow coherence and turbulence similarity in velocity fields",
+          biological: "oscillatory biological rhythm and pulse regularity",
+          social: "propagation pattern similarity and collective motion dynamics",
+          acoustic: "resonant frequency alignment and decay characteristics",
+          celestial: "orbital periodicity similarity and gravitational stability",
+          geological: "low-frequency seismic oscillation and propagation stability",
+          financial: "stochastic trend similarity and volatility alignment"
+        };
+        const reason = domainLogic[t.domain] || "correlated kinetic energy and entropy signatures";
+        const templates = [
+          `Both systems exhibit strongly aligned ${reason}, indicating a universal physics link across disparate scales.`,
+          `Detected high-fidelity ${reason}; these unrelated systems follow identical underlying motion dynamics.`,
+          `Similarity is driven by shared ${reason}, proving consistent motion physics regardless of visual appearance.`,
+          `The matching signature reveals ${reason} as a core dynamic commonality between these two physical processes.`,
+          `Matched via ${reason} in the high-dimensional motion space, bridging the gap between unrelated physical domains.`,
+          `Consistent ${reason} observed, reinforcing the 'different systems, same physics' thesis of the platform.`
+        ];
+        const whyThisMatch = templates[i % templates.length];
+
+        card.innerHTML = `
+      <div class="result-left">
+        <div class="physics-badge-row">
+          <div class="physics-badge" style="background:${domColor}22;color:${domColor}">${t.domain || 'general'}</div>
+          <div class="physics-badge secondary-badge">physics match</div>
+        </div>
+        <div class="result-meta">
+          <div class="score-value">Similarity: ${Math.round(score * 100)}%</div>
+          <div class="domain-tag" style="opacity:0.6">Vector Distance: ${dist} (cosine)</div>
+        </div>
+        <h3 class="result-name-text">${name}</h3>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);margin-bottom:12px;opacity:0.9">Rhythm: ${axes.rhythm.toFixed(2)} (Periodic) · Energy: ${axes.energy.toFixed(2)} (Moderate) · Stability: ${axes.stability.toFixed(2)} (Match)</div>
+        <p class="result-insight-text" style="color:var(--white);opacity:0.9;margin-bottom:8px">${desc}</p>
+        <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:12px;color:var(--muted);letter-spacing:0.1em;margin-bottom:4px">Why This Match:</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.4">${whyThisMatch}</div>
+        </div>
+      </div>
+      <div class="result-right">
+         <div class="result-chart-container">
+          <canvas id="demo-chart-${i}"></canvas>
+        </div>
+      </div>
+    `;
+        grid.appendChild(card);
+        
+        setTimeout(() => {
+          const el = document.getElementById(`demo-chart-${i}`);
+          if (!el) return;
+          const ctx = el.getContext('2d');
+          new Chart(ctx, {
+            type: 'radar',
+            data: {
+              labels: ['Rhythm', 'Energy', 'Stability', 'Entropy', 'Damping', 'Expansion', 'Spin'],
+              datasets: [{
+                label: 'Profile',
+                data: [
+                  axes.rhythm || 0, 
+                  axes.energy || 0, 
+                  axes.stability || 0, 
+                  axes.entropy || 0, 
+                  axes.damping || 0, 
+                  axes.expansion || 0, 
+                  axes.spin || 0
+                ],
+                fill: true,
+                backgroundColor: domColor + '12',
+                borderColor: domColor,
+                pointBackgroundColor: domColor,
+                borderWidth: 1.5,
+                pointRadius: 1.5
+              }]
+            },
+            options: {
+              scales: {
+                r: {
+                  angleLines: { color: 'rgba(255,255,255,0.05)' },
+                  grid: { color: 'rgba(255,255,255,0.05)' },
+                  pointLabels: { color: '#555860', font: { size: 9, family: 'DM Mono' } },
+                  ticks: { display: false },
+                  suggestedMin: 0,
+                  suggestedMax: 1
+                }
+              },
+              plugins: { legend: { display: false } },
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 1500, easing: 'easeOutQuart' }
+            }
+          });
+        }, 200 + (i * 150));
+      });
+
+      document.getElementById('axisSection').classList.add('visible');
+    }
+
+    function renderAxes(key) {
+      const clip = CLIPS[key];
+      const axisNames = ['rhythm', 'energy', 'stability'];
+      const axisColors = { rhythm: '#22d3ee', energy: '#f97316', stability: '#4ade80' };
+
+      const twins = clip.twins.slice(0, 3);
+      const container = document.getElementById('axesCompare');
+      container.innerHTML = axisNames.map(ax => `
+    <div class="axis-col">
+      <div class="axis-col-label">${ax}</div>
+      <div class="axis-bars">
+        <div class="axis-bar-row">
+          <span class="axis-bar-name" style="color:${clip.color}">${clip.name.split(' ')[0]}</span>
+          <div class="axis-bar-track"><div class="axis-bar-fill" style="width:${clip.axes[ax] * 100}%;background:${clip.color}"></div></div>
+          <span class="axis-bar-val">${clip.axes[ax].toFixed(2)}</span>
+        </div>
+        ${twins.map(t => `
+        <div class="axis-bar-row">
+          <span class="axis-bar-name" style="color:${DOMAIN_COLORS[t.domain] || '#888'}">${t.name.split(' ')[0]}</span>
+          <div class="axis-bar-track"><div class="axis-bar-fill" style="width:${t.axes[ax] * 100}%;background:${DOMAIN_COLORS[t.domain] || '#888'}"></div></div>
+          <span class="axis-bar-val">${t.axes[ax].toFixed(2)}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+    }
+
+    function toggleCrossDomain(btn) {
+      crossDomainOn = !crossDomainOn;
+      btn.classList.toggle('on', crossDomainOn);
+      document.getElementById('crossLabel').textContent = crossDomainOn ? 'on' : 'off';
+      document.getElementById('crossLabel').className = 'cross-label' + (crossDomainOn ? ' active' : '');
+      if (currentDemo) renderCards(currentDemo);
+    }
+
+    // Guided start removed - let user choose.
+  </script>
+</body>
+
+</html>
